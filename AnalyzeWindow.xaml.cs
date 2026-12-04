@@ -89,7 +89,9 @@ public partial class AnalyzeWindow : Window
 
     private void BrowseInput_Click(object sender, RoutedEventArgs e)
     {
-        var folder = PickFolder("Seleziona la cartella con i file audio");
+        var folder = PickFolderShowingFiles(
+            "Apri la cartella con i file audio e premi \"Apri\" (o seleziona un file al suo interno)",
+            InputFolderBox.Text);
         if (folder is null) return;
         InputFolderBox.Text = folder;
         if (string.IsNullOrWhiteSpace(OutputFolderBox.Text))
@@ -116,6 +118,33 @@ public partial class AnalyzeWindow : Window
             ShowNewFolderButton = true,
         };
         return dlg.ShowDialog() == System.Windows.Forms.DialogResult.OK ? dlg.SelectedPath : null;
+    }
+
+    // Il FolderBrowserDialog mostra solo le cartelle: per vedere anche i file audio
+    // si usa un OpenFileDialog con un nome segnaposto. L'utente entra nella cartella
+    // e preme "Apri" (oppure seleziona un file): si restituisce la cartella che lo contiene.
+    private const string FolderPlaceholder = "Seleziona questa cartella";
+
+    private static string? PickFolderShowingFiles(string title, string? initialFolder)
+    {
+        var dlg = new Microsoft.Win32.OpenFileDialog
+        {
+            Title = title,
+            Filter = "File audio (*.wav;*.flac;*.mp3;*.ogg;*.m4a;*.wma;*.aiff;*.aif)|*.wav;*.flac;*.mp3;*.ogg;*.m4a;*.wma;*.aiff;*.aif|Tutti i file (*.*)|*.*",
+            CheckFileExists = false,
+            CheckPathExists = true,
+            ValidateNames = false,
+            FileName = FolderPlaceholder,
+        };
+        if (!string.IsNullOrWhiteSpace(initialFolder) && Directory.Exists(initialFolder))
+            dlg.InitialDirectory = initialFolder;
+
+        if (dlg.ShowDialog() != true) return null;
+
+        var selected = dlg.FileName;
+        if (Directory.Exists(selected)) return selected;
+        var folder = Path.GetDirectoryName(selected);
+        return !string.IsNullOrEmpty(folder) && Directory.Exists(folder) ? folder : null;
     }
 
     // --- Slider labels ---
@@ -230,9 +259,22 @@ public partial class AnalyzeWindow : Window
         if (WeekCombo.SelectedItem is ComboBoxItem { Tag: int w })
             week = w;
 
-        var locale = "en";
+        var locale = "it";
         if (LocaleCombo.SelectedItem is ComboBoxItem { Tag: string loc })
             locale = loc;
+
+        string speciesListPath;
+        try
+        {
+            speciesListPath = ResolveSpeciesList(SpeciesListBox.Text);
+        }
+        catch (Exception ex)
+        {
+            System.Windows.MessageBox.Show($"Impossibile preparare la lista specie: {ex.Message}",
+                "Lista specie", MessageBoxButton.OK, MessageBoxImage.Warning);
+            SpeciesListBox.Focus();
+            return null;
+        }
 
         return new BirdNetOptions
         {
@@ -247,8 +289,28 @@ public partial class AnalyzeWindow : Window
             Threads = (int)ThreadsSlider.Value,
             BatchSize = (int)BatchSlider.Value,
             Locale = locale,
-            CustomSpeciesList = SpeciesListBox.Text.Trim(),
+            CustomSpeciesList = speciesListPath,
         };
+    }
+
+    // Il campo specie accetta un percorso a un file .txt esistente oppure
+    // uno o più nomi "Scientifico_Comune" separati da ';' (o a capo).
+    // Nel secondo caso si genera un file temporaneo da passare a --slist.
+    private static string ResolveSpeciesList(string text)
+    {
+        var value = text.Trim();
+        if (value.Length == 0) return string.Empty;
+        if (File.Exists(value)) return value;
+
+        var species = value
+            .Split([';', '\n', '\r'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Distinct()
+            .ToArray();
+        if (species.Length == 0) return string.Empty;
+
+        var path = Path.Combine(Path.GetTempPath(), "guf1_species_list.txt");
+        File.WriteAllText(path, string.Join("\n", species), new System.Text.UTF8Encoding(false));
+        return path;
     }
 
     private void SetUiRunning(bool running)

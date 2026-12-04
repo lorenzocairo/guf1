@@ -217,12 +217,6 @@ public partial class MainWindow : Window
             return;
         }
 
-        if (folderResult.InvalidFiles.Count > 0)
-        {
-            ShowMessage("Alcuni file sono stati scartati:\n" + string.Join("\n", folderResult.InvalidFiles));
-            return;
-        }
-
         var storeWarnings = new[] { folderResult.ConfirmedWarning, listenedWarning }.Where(w => w is not null).ToList();
         if (storeWarnings.Count > 0)
         {

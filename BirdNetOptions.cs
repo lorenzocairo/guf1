@@ -17,8 +17,8 @@ public sealed class BirdNetOptions
     public double Overlap { get; set; } = 0.0;       // 0.0 – 2.9 s
 
     // Detection
-    public double MinConfidence { get; set; } = 0.1;  // 0.01 – 0.99
-    public double Sensitivity { get; set; } = 1.0;    // 0.5 – 1.5
+    public double MinConfidence { get; set; } = 0.6;  // 0.01 – 0.99
+    public double Sensitivity { get; set; } = 1.4;    // 0.5 – 1.5
     public double SfThreshold { get; set; } = 0.03;   // 0.05 – 0.99 (species freq filter)
 
     // Output
@@ -29,7 +29,7 @@ public sealed class BirdNetOptions
     public int BatchSize { get; set; } = 1;
 
     // Localisation
-    public string Locale { get; set; } = "en";        // en, it, de, fr, …
+    public string Locale { get; set; } = "it";        // en, it, de, fr, …
 
     // Optional: path to custom species list (.txt, one species per line)
     public string CustomSpeciesList { get; set; } = string.Empty;

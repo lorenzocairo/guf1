@@ -91,7 +91,7 @@
                                 <ColumnDefinition Width="*"/>
                             </Grid.ColumnDefinitions>
                             <TextBlock Style="{StaticResource Label}" Text="Confidenza minima"/>
-                            <TextBox Grid.Column="1" x:Name="MinConfBox" Text="0.10" Width="80"
+                            <TextBox Grid.Column="1" x:Name="MinConfBox" Text="0.60" Width="80"
                                      HorizontalAlignment="Left" Padding="6,4" VerticalContentAlignment="Center"/>
                             <TextBlock Grid.Column="2" Style="{StaticResource Label}" Foreground="#8A93A0"
                                        FontSize="11" Margin="8,0,0,0" Text="(0.01–0.99)"/>
@@ -105,7 +105,7 @@
                                 <ColumnDefinition Width="*"/>
                             </Grid.ColumnDefinitions>
                             <TextBlock Style="{StaticResource Label}" Text="Sensitivity"/>
-                            <TextBox Grid.Column="1" x:Name="SensitivityBox" Text="1.00" Width="80"
+                            <TextBox Grid.Column="1" x:Name="SensitivityBox" Text="1.40" Width="80"
                                      HorizontalAlignment="Left" Padding="6,4" VerticalContentAlignment="Center"/>
                             <TextBlock Grid.Column="2" Style="{StaticResource Label}" Foreground="#8A93A0"
                                        FontSize="11" Margin="8,0,0,0" Text="(0.5–1.5)"/>
@@ -171,8 +171,9 @@
                     <StackPanel>
                         <TextBlock Style="{StaticResource SectionHeader}">Lista specie personalizzata (opzionale)</TextBlock>
                         <TextBlock Foreground="#5B6470" FontSize="11" Margin="0,0,0,8" TextWrapping="Wrap">
-                            File .txt con una specie per riga nel formato "Nome comune_Nome scientifico".
-                            Se specificato, BirdNET rileva solo queste specie.
+                            Scrivi una o più specie nel formato "Nome scientifico_Nome comune" (separate da ";"),
+                            oppure scegli un file .txt con una specie per riga. Se specificato, BirdNET rileva solo queste specie.
+                            Svuota il campo per analizzare tutte le specie.
                         </TextBlock>
                         <Grid>
                             <Grid.ColumnDefinitions>
@@ -180,8 +181,8 @@
                                 <ColumnDefinition Width="Auto"/>
                                 <ColumnDefinition Width="Auto"/>
                             </Grid.ColumnDefinitions>
-                            <TextBox Grid.Column="0" x:Name="SpeciesListBox" IsReadOnly="True"
-                                     Background="#F3F5F8" Padding="6,4" VerticalContentAlignment="Center"/>
+                            <TextBox Grid.Column="0" x:Name="SpeciesListBox" Text="Bubo bubo_Eurasian Eagle-Owl"
+                                     Padding="6,4" VerticalContentAlignment="Center"/>
                             <Button Grid.Column="1" Content="Sfoglia…" Margin="6,0,0,0"
                                     Height="28" Padding="10,0" Click="BrowseSpeciesList_Click"/>
                             <Button Grid.Column="2" Content="✕" Margin="4,0,0,0"
@@ -226,7 +227,7 @@
                                 <ColumnDefinition Width="120"/>
                             </Grid.ColumnDefinitions>
                             <TextBlock Style="{StaticResource Label}" Text="Locale"/>
-                            <ComboBox Grid.Column="1" x:Name="LocaleCombo" Padding="4,2" SelectedIndex="0">
+                            <ComboBox Grid.Column="1" x:Name="LocaleCombo" Padding="4,2" SelectedIndex="1">
                                 <ComboBoxItem Content="en" Tag="en"/>
                                 <ComboBoxItem Content="it" Tag="it"/>
                                 <ComboBoxItem Content="de" Tag="de"/>
