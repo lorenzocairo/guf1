@@ -11,10 +11,78 @@
     <UseWindowsForms>true</UseWindowsForms>
     <ApplicationIcon>app.ico</ApplicationIcon>
 	  <Version>0.0.1</Version>
+    <!-- Solo le risorse in italiano: evita le cartelle cs/de/es/... nel pacchetto -->
+    <SatelliteResourceLanguages>it</SatelliteResourceLanguages>
   </PropertyGroup>
 
   <ItemGroup>
     <Resource Include="app.ico" />
   </ItemGroup>
+
+  <!--
+    Runtime di analisi BirdNET (creato da tools\build-runtime.ps1).
+    - Normale (build, installer): copiato nella cartella "runtime" accanto all'eseguibile.
+    - EmbedBirdNetRuntime=true (profilo Portable): incorporato come archivio dentro l'eseguibile
+      ed estratto al primo avvio (vedi BirdNetRuntime.cs).
+    Le condizioni sugli item vedono anche le proprietà del .pubxml (valutate prima degli item).
+  -->
+  <ItemGroup Condition="'$(EmbedBirdNetRuntime)' != 'true'">
+    <None Include="runtime\**\*"
+          CopyToOutputDirectory="PreserveNewest"
+          CopyToPublishDirectory="PreserveNewest"
+          ExcludeFromSingleFile="true" />
+  </ItemGroup>
+
+  <Target Name="EmbedBirdNetRuntimeArchive" BeforeTargets="BeforeBuild" Condition="'$(EmbedBirdNetRuntime)' == 'true'">
+    <Error Condition="!Exists('runtime\guf1_birdnet.py')"
+           Text="Runtime BirdNET mancante: esegui prima tools\build-runtime.ps1, poi ripeti la pubblicazione." />
+    <ZipDirectory SourceDirectory="runtime" DestinationFile="$(IntermediateOutputPath)BirdNetRuntime.zip" Overwrite="true" />
+    <ItemGroup>
+      <EmbeddedResource Include="$(IntermediateOutputPath)BirdNetRuntime.zip" LogicalName="Guf1.BirdNetRuntime.zip" />
+    </ItemGroup>
+    <PropertyGroup>
+      <!-- Costante diversa = ricompilazione forzata quando si alterna tra versione portatile e installer -->
+      <DefineConstants>$(DefineConstants);GUF1_PORTABLE</DefineConstants>
+    </PropertyGroup>
+  </Target>
+
+  <Target Name="CopyPortableToArtifacts" AfterTargets="Publish" Condition="'$(EmbedBirdNetRuntime)' == 'true'">
+    <Copy SourceFiles="$(PublishDir)Guf1.exe" DestinationFiles="$(MSBuildProjectDirectory)\..\artifacts\portable\GUF1-$(Version)-portable.exe" />
+    <Message Importance="high" Text="Versione portatile pronta: $([System.IO.Path]::GetFullPath('$(MSBuildProjectDirectory)\..\artifacts\portable\GUF1-$(Version)-portable.exe'))" />
+  </Target>
+
+  <Target Name="WarnMissingBirdNetRuntime" BeforeTargets="Build" Condition="!Exists('runtime\guf1_birdnet.py') and '$(CreateInstaller)' != 'true' and '$(EmbedBirdNetRuntime)' != 'true'">
+    <Warning Text="Runtime BirdNET mancante: esegui tools\build-runtime.ps1 prima di pubblicare GUF1." />
+  </Target>
+
+  <!--
+    Installer: se CreateInstaller=true (impostato nel profilo FolderProfile), al termine del publish
+    compila installer\GUF1.iss con Inno Setup 6 e crea artifacts\installer\GUF1-Setup-<Version>.exe.
+  -->
+  <!-- Dentro un target: CreateInstaller arriva dal .pubxml, che viene importato dopo questo file -->
+  <Target Name="ResolveInnoSetup">
+    <PropertyGroup>
+      <InnoSetupCompiler Condition="'$(InnoSetupCompiler)' == '' and Exists('$(LOCALAPPDATA)\Programs\Inno Setup 6\ISCC.exe')">$(LOCALAPPDATA)\Programs\Inno Setup 6\ISCC.exe</InnoSetupCompiler>
+      <InnoSetupCompiler Condition="'$(InnoSetupCompiler)' == '' and Exists('$(MSBuildProgramFiles32)\Inno Setup 6\ISCC.exe')">$(MSBuildProgramFiles32)\Inno Setup 6\ISCC.exe</InnoSetupCompiler>
+      <InnoSetupCompiler Condition="'$(InnoSetupCompiler)' == '' and Exists('$(ProgramW6432)\Inno Setup 6\ISCC.exe')">$(ProgramW6432)\Inno Setup 6\ISCC.exe</InnoSetupCompiler>
+    </PropertyGroup>
+  </Target>
+
+  <Target Name="CheckInstallerPrerequisites" BeforeTargets="Build" DependsOnTargets="ResolveInnoSetup" Condition="'$(CreateInstaller)' == 'true'">
+    <Error Condition="!Exists('runtime\guf1_birdnet.py')"
+           Text="Runtime BirdNET mancante: esegui prima tools\build-runtime.ps1, poi ripeti la pubblicazione." />
+    <Error Condition="'$(InnoSetupCompiler)' == ''"
+           Text="Inno Setup 6 non trovato. Installalo con: winget install JRSoftware.InnoSetup" />
+  </Target>
+
+  <Target Name="CreateGuf1Installer" AfterTargets="Publish" DependsOnTargets="ResolveInnoSetup" Condition="'$(CreateInstaller)' == 'true'">
+    <PropertyGroup>
+      <_GufPublishDir>$([System.IO.Path]::GetFullPath('$(PublishDir)').TrimEnd('\'))</_GufPublishDir>
+      <_GufIss>$([System.IO.Path]::GetFullPath('$(MSBuildProjectDirectory)\..\installer\GUF1.iss'))</_GufIss>
+    </PropertyGroup>
+    <Message Importance="high" Text="Creazione installer GUF1 $(Version) (Inno Setup)..." />
+    <Exec Command="&quot;$(InnoSetupCompiler)&quot; /Qp &quot;/DAppVersion=$(Version)&quot; &quot;/DPublishDir=$(_GufPublishDir)&quot; &quot;$(_GufIss)&quot;" />
+    <Message Importance="high" Text="Installer pronto: $([System.IO.Path]::GetFullPath('$(MSBuildProjectDirectory)\..\artifacts\installer\GUF1-Setup-$(Version).exe'))" />
+  </Target>
 
 </Project>

@@ -7,9 +7,12 @@ namespace Guf1;
 
 public partial class AnalyzeWindow : Window
 {
-    private readonly PythonEnvironment _env;
-    private readonly BirdNetRunner _runner;
+    private BirdNetRuntime? _env;
+    private BirdNetRunner? _runner;
+    private string? _envError;
     private CancellationTokenSource? _cts;
+
+    private bool EnvReady => _env?.IsReady == true;
 
     // Raised when analysis completes so MainWindow can reload results
     public event Action<string>? AnalysisCompleted;
@@ -17,13 +20,7 @@ public partial class AnalyzeWindow : Window
     public AnalyzeWindow()
     {
         InitializeComponent();
-
-        var appData = Path.Combine(
-            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            "Guf1", "BirdNET");
-
-        _env = new PythonEnvironment(appData);
-        _runner = new BirdNetRunner(_env);
+        Loaded += async (_, _) => await LoadRuntimeAsync();
 
         // Thread limitati ai core logici disponibili, batch a un massimo prudente
         var cores = Math.Max(1, Environment.ProcessorCount);
@@ -46,27 +43,44 @@ public partial class AnalyzeWindow : Window
         WeekCombo.SelectedIndex = 0;
     }
 
+    private async Task LoadRuntimeAsync()
+    {
+        try
+        {
+            _env = await BirdNetRuntime.PrepareAsync();
+            _runner = new BirdNetRunner(_env);
+        }
+        catch (Exception ex)
+        {
+            _envError = ex.Message;
+        }
+        RefreshEnvStatus();
+    }
+
     private void RefreshEnvStatus()
     {
-        if (_env.IsReady)
+        if (EnvReady)
         {
-            EnvStatusText.Text = "Ambiente pronto";
+            EnvStatusText.Text = "BirdNET pronto";
             EnvStatusText.Foreground = new System.Windows.Media.SolidColorBrush(
                 System.Windows.Media.Color.FromRgb(0x1A, 0x7A, 0x3C));
             UpdateRunButton();
+            return;
         }
-        else
-        {
-            EnvStatusText.Text = "Ambiente non configurato";
-            EnvStatusText.Foreground = new System.Windows.Media.SolidColorBrush(
-                System.Windows.Media.Color.FromRgb(0xB4, 0x5A, 0x0A));
-            RunButton.IsEnabled = false;
-        }
+
+        EnvStatusText.Text = _env is null && _envError is null
+            ? "Preparazione di BirdNET in corso (solo al primo avvio)…"
+            : _envError is not null
+                ? $"Errore nella preparazione di BirdNET: {_envError}"
+                : "BirdNET mancante: reinstalla GUF1";
+        EnvStatusText.Foreground = new System.Windows.Media.SolidColorBrush(
+            System.Windows.Media.Color.FromRgb(0xB4, 0x5A, 0x0A));
+        RunButton.IsEnabled = false;
     }
 
     private void UpdateRunButton()
     {
-        RunButton.IsEnabled = _env.IsReady
+        RunButton.IsEnabled = EnvReady
             && !string.IsNullOrWhiteSpace(InputFolderBox.Text)
             && !string.IsNullOrWhiteSpace(OutputFolderBox.Text);
     }
@@ -154,6 +168,7 @@ public partial class AnalyzeWindow : Window
 
     private async void Run_Click(object sender, RoutedEventArgs e)
     {
+        if (_runner is null) return;
         var options = BuildOptions();
         if (options is null) return;
 
@@ -238,7 +253,7 @@ public partial class AnalyzeWindow : Window
 
     private void SetUiRunning(bool running)
     {
-        RunButton.IsEnabled = !running && _env.IsReady
+        RunButton.IsEnabled = !running && EnvReady
             && !string.IsNullOrWhiteSpace(InputFolderBox.Text)
             && !string.IsNullOrWhiteSpace(OutputFolderBox.Text);
         ProgressBar.Visibility = running ? Visibility.Visible : Visibility.Collapsed;

@@ -53,6 +53,9 @@ coverage.opencover.xml
 
 # Publish output
 publish/
+
+# Runtime BirdNET generato da tools\build-runtime.ps1
+runtime/
 *.pubxml.user
 
 # Windows
