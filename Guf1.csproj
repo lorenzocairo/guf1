@@ -10,7 +10,7 @@
     <Product>GUF1</Product>
     <UseWindowsForms>true</UseWindowsForms>
     <ApplicationIcon>app.ico</ApplicationIcon>
-	  <Version>0.0.1</Version>
+	  <Version>1.0.0</Version>
     <!-- Solo le risorse in italiano: evita le cartelle cs/de/es/... nel pacchetto -->
     <SatelliteResourceLanguages>it</SatelliteResourceLanguages>
   </PropertyGroup>
@@ -22,7 +22,7 @@
   <!--
     Runtime di analisi BirdNET (creato da tools\build-runtime.ps1).
     - Normale (build, installer): copiato nella cartella "runtime" accanto all'eseguibile.
-    - EmbedBirdNetRuntime=true (profilo Portable): incorporato come archivio dentro l'eseguibile
+    - EmbedBirdNetRuntime=true (profilo FolderProfile, versione portatile): incorporato come archivio dentro l'eseguibile
       ed estratto al primo avvio (vedi BirdNetRuntime.cs).
     Le condizioni sugli item vedono anche le proprietà del .pubxml (valutate prima degli item).
   -->
@@ -56,7 +56,7 @@
   </Target>
 
   <!--
-    Installer: se CreateInstaller=true (impostato nel profilo FolderProfile), al termine del publish
+    Installer: se CreateInstaller=true (non più impostato da nessun profilo), al termine del publish
     compila installer\GUF1.iss con Inno Setup 6 e crea artifacts\installer\GUF1-Setup-<Version>.exe.
   -->
   <!-- Dentro un target: CreateInstaller arriva dal .pubxml, che viene importato dopo questo file -->
