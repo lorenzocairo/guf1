@@ -17,6 +17,8 @@
 
   <ItemGroup>
     <Resource Include="app.ico" />
+    <!-- Guida utente: incorporata nell'eseguibile (funziona anche nella versione portatile), salvata da Help > Apri guida -->
+    <EmbeddedResource Include="doc\help_file.pdf" LogicalName="Guf1.help_file.pdf" />
   </ItemGroup>
 
   <!--
@@ -56,7 +58,7 @@
   </Target>
 
   <!--
-    Installer: se CreateInstaller=true (non più impostato da nessun profilo), al termine del publish
+    Installer: se CreateInstaller=true (impostato nel profilo Installer), al termine del publish
     compila installer\GUF1.iss con Inno Setup 6 e crea artifacts\installer\GUF1-Setup-<Version>.exe.
   -->
   <!-- Dentro un target: CreateInstaller arriva dal .pubxml, che viene importato dopo questo file -->

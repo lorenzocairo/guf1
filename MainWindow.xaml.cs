@@ -96,6 +96,44 @@ public partial class MainWindow : Window
 
     private void Exit_Click(object sender, RoutedEventArgs e) => Close();
 
+    private void OpenGuide_Click(object sender, RoutedEventArgs e)
+    {
+        var dialog = new Microsoft.Win32.SaveFileDialog
+        {
+            Title = "Salva la guida di GUF1",
+            Filter = "Documento PDF (*.pdf)|*.pdf",
+            FileName = "help_file.pdf",
+            DefaultExt = ".pdf",
+            InitialDirectory = Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments)
+        };
+
+        if (dialog.ShowDialog(this) != true)
+        {
+            return;
+        }
+
+        try
+        {
+            using (var source = typeof(MainWindow).Assembly.GetManifestResourceStream("Guf1.help_file.pdf"))
+            {
+                if (source is null)
+                {
+                    ShowMessage("Guida non disponibile in questa versione del programma.");
+                    return;
+                }
+
+                using var target = File.Create(dialog.FileName);
+                source.CopyTo(target);
+            }
+
+            Process.Start(new ProcessStartInfo(dialog.FileName) { UseShellExecute = true });
+        }
+        catch (Exception ex)
+        {
+            ShowMessage($"Impossibile salvare o aprire la guida: {ex.Message}");
+        }
+    }
+
     private void FileMenu_SubmenuOpened(object sender, RoutedEventArgs e)
     {
         if (!ReferenceEquals(e.OriginalSource, sender))

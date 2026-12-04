@@ -69,6 +69,9 @@
             <Separator/>
             <MenuItem Header="_Esci" InputGestureText="Alt+F4" Click="Exit_Click"/>
         </MenuItem>
+        <MenuItem Header="_Help">
+            <MenuItem Header="_Apri guida…" Click="OpenGuide_Click"/>
+        </MenuItem>
     </Menu>
     <Grid Margin="18">
         <Grid.RowDefinitions>
